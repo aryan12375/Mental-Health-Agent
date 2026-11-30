@@ -1,8 +1,12 @@
 # Companion AI: Safety-First Mental Health Support
 
-Companion is a full-stack AI conversational agent designed with a "Safety-First" architecture. Unlike standard LLM wrappers, this system utilizes a custom **Gatekeeper Logic** to monitor user distress in real-time and trigger hardcoded safety interventions.
+Companion is a full-stack AI conversational agent designed with a "Safety-First" architecture. Unlike standard LLM wrappers, this system uses a custom **Gatekeeper Logic** to monitor user distress in real-time and trigger hardcoded safety interventions.
 
-##  Core Safety Features
+## Why I built this
+
+Mental health matters to me and I wanted to build something that does some good. The one rule I kept throughout: the safety check runs before the LLM is allowed to reply.
+
+## Core Safety Features
 * **Real-Time Risk Scoring:** Every user input is passed through a dedicated Gatekeeper that assigns a risk score (0.0 - 1.0) before the LLM even sees it.
 * **Passive Digital Phenotyping:** Monitors typing cadence (WPM) and backspace ratios to detect hesitation or distress signals *before* the message is sent.
 * **Hard Crisis Overrides:** If a high-risk score is detected, the LLM connection is severed, and a localized Crisis Panel (NIMHANS/Tele-MANAS) is injected into the UI.
@@ -41,7 +45,7 @@ flowchart LR
 | GET | `/location` | Resolve IP to state-level crisis resources |
 | GET | `/health` | Health check |
 
-##  Getting Started
+## Getting Started
 1. **Clone the repo**
 2. **Backend Setup:**
    - Create a `venv` and run `pip install -r requirements.txt`
