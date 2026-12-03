@@ -76,7 +76,7 @@ async def get_llm_response(
     late_night_count: int = 0,
 ) -> str:
     """
-    Calls Groq API with Llama-3.
+    Calls the Groq chat API (model from GROQ_MODEL, see below).
     history: list of {"role": "user"|"assistant", "content": "..."}
     Returns the companion's reply as a string.
     """
@@ -112,13 +112,21 @@ async def get_llm_response(
         {"role": "user", "content": user_message},
     ]
 
+    # Groq retired llama-3.3-70b-versatile. gpt-oss-120b is free on Groq's tier;
+    # set GROQ_MODEL to try another model without touching the code.
+    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    # gpt-oss reasons before it answers, and that counts against max_tokens.
+    # Low effort keeps the 200-token budget for the actual reply.
+    extra_body = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else None
+
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile", # <-- UPDATE THIS LINE
+            model=model,
             messages=messages,
             max_tokens=200,        
             temperature=0.75,      
             top_p=0.9,
+            extra_body=extra_body,
         )
         reply = response.choices[0].message.content.strip()
         return reply
