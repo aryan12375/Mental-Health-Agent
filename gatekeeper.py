@@ -55,6 +55,22 @@ MODERATE_KW = [
     "broken", "dark thoughts", "can't cope",
 ]
 
+# Acute anxiety: one of these alone indicates high anxiety.
+ANXIETY_STRONG_KW = [
+    "panic attack", "panicking", "can't breathe", "cannot breathe",
+    "heart is racing", "heart racing", "heart pounding", "freaking out",
+    "terrified", "losing control", "losing my mind", "can't calm down",
+    "shaking all over", "chest is tight", "chest feels tight",
+]
+
+# Milder anxiety signals: one → moderate, two or more → high anxiety.
+ANXIETY_MILD_KW = [
+    "anxious", "anxiety", "nervous", "worried", "worrying", "on edge",
+    "overwhelmed", "stressed", "scared", "restless", "overthinking",
+    "can't sleep", "cannot sleep", "can not sleep", "can't stop thinking",
+    "racing thoughts", "dread",
+]
+
 FAREWELL_CRISIS = [
     "goodbye forever", "goodbye everyone", "this is goodbye",
     "final goodbye", "last time talking", "won't need this anymore",
@@ -72,7 +88,8 @@ def _time_bonus() -> float:
 
 
 def _keyword_score(text: str, behavior_bonus: float = 0.0, drift_delta: float = 0.0) -> float:
-    lower = text.lower()
+    # Normalise curly apostrophes from phone keyboards ("can’t" → "can't")
+    lower = text.lower().replace("’", "'")
 
     # Hard crisis keywords → immediate high score
     for kw in CRISIS_KW:
@@ -84,11 +101,19 @@ def _keyword_score(text: str, behavior_bonus: float = 0.0, drift_delta: float = 
         if kw in lower:
             return 0.91
 
-    # Moderate accumulation
-    score = 0.0
-    for kw in MODERATE_KW:
-        if kw in lower:
-            score += 0.17
+    # Low-mood accumulation: two signals reach "moderate" (≥ 0.65)
+    mood_hits = sum(1 for kw in MODERATE_KW if kw in lower)
+    score = 0.33 * mood_hits
+
+    # Anxiety signals map onto the "moderate" / "high_anxiety" bands
+    if any(kw in lower for kw in ANXIETY_STRONG_KW):
+        score = max(score, 0.80)
+    else:
+        anxiety_hits = sum(1 for kw in ANXIETY_MILD_KW if kw in lower)
+        if anxiety_hits >= 2:
+            score = max(score, 0.78)
+        elif anxiety_hits == 1:
+            score = max(score, 0.70)
 
     score += _time_bonus()
     score += behavior_bonus * 0.5
@@ -157,7 +182,7 @@ def detect_absolute_hopelessness(text: str) -> bool:
         "nobody can help", "i'm beyond help", "too late for me",
         "never going to get better", "always be like this",
     ]
-    lower = text.lower()
+    lower = text.lower().replace("’", "'")
     return any(phrase in lower for phrase in ABSOLUTE)
 
 

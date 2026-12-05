@@ -1,5 +1,5 @@
 """
-llm.py — Groq API integration with Llama-3
+llm.py — Groq API integration (model set by GROQ_MODEL)
 Handles all LLM calls with:
   - Anti-sycophancy system prompt baked in
   - Conversation history for context
@@ -9,8 +9,6 @@ Handles all LLM calls with:
 import os
 from groq import Groq
 from typing import Optional
-
-client = Groq(api_key=os.getenv("GROQ_API_KEY", ""))
 
 # ─── The most important thing in the whole project ────────────────────────────
 # This system prompt is what separates a dangerous chatbot from a safe one.
@@ -83,6 +81,10 @@ async def get_llm_response(
     if not os.getenv("GROQ_API_KEY"):
         import random
         return random.choice(FALLBACK_RESPONSES)
+
+    # Construct the client only when a key is configured. Creating a Groq
+    # client with an empty key would prevent the documented fallback mode.
+    client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
     # Build the messages array for the API
     # Keep last 8 exchanges for context window efficiency

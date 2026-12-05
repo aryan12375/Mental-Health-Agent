@@ -160,7 +160,7 @@ async def chat(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Returns a Llama-3 response via Groq.
+    Returns an LLM response via Groq.
     Only called when risk_score < 0.85 (crisis bypasses this entirely).
     """
     late_night_count = await get_late_night_count(db, body.user_id)

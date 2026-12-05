@@ -55,13 +55,13 @@ async def get_location(ip: str) -> dict:
 
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
-            res = await client.get(f"http://ip-api.com/json/{ip}?fields=status,regionName,city,countryCode")
+            res = await client.get(f"https://ipapi.co/{ip}/json/")
             data = res.json()
-            if data.get("status") == "success":
+            if not data.get("error"):
                 return {
-                    "state": data.get("regionName", "Unknown"),
+                    "state": data.get("region", "Unknown"),
                     "city": data.get("city", "Unknown"),
-                    "country": data.get("countryCode", "IN"),
+                    "country": data.get("country_code", "IN"),
                 }
     except Exception as e:
         print(f"[Location] IP lookup failed: {e}")

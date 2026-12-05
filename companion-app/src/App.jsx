@@ -214,7 +214,7 @@ function FutureSelfLetter({ onDismiss }) {
   const [open, setOpen] = useState(false);
   const [letter, setLetter] = useState("");
   const [sent, setSent] = useState(false);
-  const d = new Date(Date.now()+30*24*60*60*1000).toLocaleDateString("en-IN",{day:"numeric",month:"long"});
+  const [d] = useState(() => new Date(Date.now()+30*24*60*60*1000).toLocaleDateString("en-IN",{day:"numeric",month:"long"}));
   if (sent) return <div style={{ marginTop:8, padding:"13px 16px", background:"rgba(100,140,120,0.07)", borderRadius:12, border:"1px solid rgba(134,183,168,0.11)", maxWidth:460 }}><div style={{ fontSize:13, color:"#86b7a8", fontFamily:"'Lora',Georgia,serif", fontStyle:"italic" }}>Your letter is sealed. It will find you on {d}. ✦</div></div>;
   return (
     <div style={{ marginTop:8, maxWidth:460 }}>
@@ -365,7 +365,7 @@ function PhenotypingNotice({ onDismiss }) {
 function MessageBubble({ msg, index, onMicroRate, onSafetyContactSave, onSafetyContactSkip }) {
   const [vis, setVis] = useState(false);
   const [showLetter, setShowLetter] = useState(true);
-  useEffect(()=>{setTimeout(()=>setVis(true),50*Math.min(index,8));},[]);
+  useEffect(()=>{setTimeout(()=>setVis(true),50*Math.min(index,8));},[index]);
   const isUser = msg.role==="user";
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:isUser?"flex-end":"flex-start", marginBottom:20, opacity:vis?1:0, transform:vis?"translateY(0)":"translateY(10px)", transition:"all 0.45s ease" }}>
@@ -417,7 +417,7 @@ export default function App() {
   const [microPending, setMicroPending] = useState(false);
   const [showSilence, setShowSilence] = useState(false);
   const [showCBT, setShowCBT] = useState(false);
-  const [cbtTriggeredRef] = useState({triggered:false});
+  const cbtTriggeredRef = useRef(false);
   const [showTrend, setShowTrend] = useState(false);
   const [trendData, setTrendData] = useState([]);
   const [phenotypingNotice, setPhenotypingNotice] = useState(false);
@@ -429,7 +429,7 @@ export default function App() {
   const historyRef = useRef([]);
   const bottomRef = useRef(null);
 
-  const handlePhenotypingDistress = useCallback((data) => {
+  const handlePhenotypingDistress = useCallback(() => {
     setBreathe(true); setPhenotypingActive(true); setPhenotypingNotice(true);
   }, []);
 
@@ -478,7 +478,6 @@ export default function App() {
     });
 
     const score = gk?.risk_score ?? 0.1;
-    const label = gk?.label ?? "safe";
     const isAbsolute = gk?.is_absolute_hopelessness ?? false;
     const isGoodbye = gk?.is_solo_goodbye ?? false;
 
@@ -507,7 +506,7 @@ export default function App() {
         "That word made me pause. If this is just goodnight, I'll see you tomorrow. But if it's something more — I'd really like to know.",
         "I noticed how you ended that. I'm not going to pretend I didn't. What's going on?",
       ];
-      const reply = GOODBYE_RESPONSES[Math.floor(Math.random()*GOODBYE_RESPONSES.length)];
+      const reply = GOODBYE_RESPONSES[text.length % GOODBYE_RESPONSES.length];
       historyRef.current.push({ role:"assistant", content:reply });
       setMessages(prev=>[...prev,{ role:"assistant", text:reply, time:ftime(), crisis:false, needsMicro:false, offerLetter:false, askSafetyContact:false, goodbye:true }]);
       return;
@@ -527,8 +526,8 @@ export default function App() {
       }]);
 
     // HIGH ANXIETY — CBT grounding exercise
-    } else if (isHighAnxiety && !cbtTriggeredRef.triggered) {
-      cbtTriggeredRef.triggered = true;
+    } else if (isHighAnxiety && !cbtTriggeredRef.current) {
+      cbtTriggeredRef.current = true;
       setBreathe(true);
       const cbtIntro = "I can feel the weight in your words. Before we go further — I'd like to try something with you. It'll only take a minute, and it might help bring you back to yourself.";
       historyRef.current.push({ role:"assistant", content:cbtIntro });
@@ -607,7 +606,7 @@ export default function App() {
     <div style={{ minHeight:"100vh", background:"#0d1714", backgroundImage:"radial-gradient(ellipse at 15% 15%,rgba(32,62,48,0.42) 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,rgba(22,44,38,0.3) 0%,transparent 55%)", display:"flex", flexDirection:"column", alignItems:"center", fontFamily:"Georgia,serif", color:"#c8d8d2" }}>
       <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
 
-      {showCBT && <CBTGrounding onComplete={()=>{ setShowCBT(false); cbtTriggeredRef.triggered=false; setMessages(prev=>[...prev,{ role:"assistant", text:"You came back. That took something. How do you feel right now, compared to a minute ago?", time:ftime(), crisis:false, needsMicro:false, offerLetter:false, askSafetyContact:false }]); }}/>}
+      {showCBT && <CBTGrounding onComplete={()=>{ setShowCBT(false); cbtTriggeredRef.current=false; setMessages(prev=>[...prev,{ role:"assistant", text:"You came back. That took something. How do you feel right now, compared to a minute ago?", time:ftime(), crisis:false, needsMicro:false, offerLetter:false, askSafetyContact:false }]); }}/>}
 
       {/* HEADER */}
       <div style={{ width:"100%", maxWidth:640, padding:"25px 24px 0", display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
